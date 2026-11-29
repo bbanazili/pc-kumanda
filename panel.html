@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>PC Kumanda</title>
+<style>
+:root{--bg:#000;--fg:#f2f2f2;--k:#262626;--a:#e8603c;--r:#b3261e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:15px system-ui;user-select:none}
+main{padding:16px;max-width:520px;margin:0 auto}
+#hud{position:fixed;left:10px;right:10px;top:10px;z-index:7;padding:12px 14px;border-radius:12px;background:#b3261eee;color:#fff;font-size:17px;display:none}
+#hud.acik{display:block}#hud.gonder{background:#1e7a3aee}
+#durum{padding:4px 0 12px;font-size:13px;color:#aaa}
+#bk{width:100%;padding:40px 0;border:0;border-radius:16px;background:var(--a);color:#fff;font-size:21px}
+#bk.basili{background:var(--r)}
+.olc{display:flex;gap:8px;margin:0 0 12px}.olc div{flex:1;background:var(--k);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:#aaa}.olc b{display:block;font-size:20px;color:var(--fg)}
+.satir{display:flex;gap:8px;margin:8px 0}.satir>*{flex:1}
+.satir button{padding:16px 2px;border:0;border-radius:12px;background:var(--k);color:var(--fg);font-size:15px}
+.satir button:active{background:var(--a)}
+ul{list-style:none;padding:0;margin:4px 0 12px;font-size:13px;color:#aaa;max-height:160px;overflow:auto}
+li{padding:4px 0;border-bottom:1px solid #222}
+small{color:#777}
+</style></head><body>
+<div id="hud"></div>
+<main>
+ <div id="durum">bağlanıyor…</div>
+ <button id="bk">🎤 Basılı tut, konuş</button>
+ <div class="satir"><button data-ck="KEY_VOLUMEUP">◀ Önceki</button><button data-ck="KEY_VOLUMEDOWN">Sonraki ▶</button></div>
+ <div class="satir"><button data-ck="BTN_TR">＋ Yeni oturum</button><button data-ck="BTN_TL">Oturumu kapat</button></div>
+ <div class="satir"><button id="kapat" style="background:#5a1410">Bilgisayarı kapat</button></div>
+ <small>Bilgisayar</small>
+ <div class="olc"><div><b id="cpu">–</b><span id="cpud">İşlemci</span></div><div><b id="ram">–</b><span id="ramd">RAM</span></div><div><b id="gpu">–</b><span id="gpud">Ekran kartı</span></div></div>
+ <small>Limitler</small>
+ <div class="olc"><div><b id="l5">–</b><span id="l5d">Claude 5s</span></div><div><b id="l7">–</b><span id="l7d">Claude hafta</span></div></div>
+ <div class="olc"><div><b id="c5">–</b><span id="c5d">Codex 5s</span></div><div><b id="c7">–</b><span id="c7d">Codex hafta</span></div></div>
+ <div class="olc"><div><b id="n5">–</b><span id="n5d">Gemini 5s</span></div><div><b id="n7">–</b><span id="n7d">Gemini hafta</span></div></div>
+ <small>Claude'a gönderilenler</small><ul id="gecmisL"></ul>
+</main>
+<script>
+const $=s=>document.querySelector(s),dur=$('#durum');
+let ws;
+function baglan(){ws=new WebSocket(`ws://${location.host}/ws`);
+ ws.onopen=()=>dur.textContent='🟢 Bağlı';
+ ws.onclose=()=>{dur.textContent='🔴 Koptu, yeniden bağlanıyor…';setTimeout(baglan,1500)};
+ ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.tus)tusGoster(m.tus,m.durum);
+  else if(m.ara!==undefined){const h=m.ara.startsWith('!hata');hud(m.ara=='!hazir'?'🎤 Dinliyor… konuş':m.ara=='!cozuluyor'?'⏳ Yazıya dökülüyor…':h?'⚠ Ses anlaşılmadı':'🎤 '+m.ara,h?2500:0)}
+  else if(m.dikte!==undefined){hud(m.dikte?"✓ Gönderildi: "+m.dikte:'⚠ Ses anlaşılmadı',3000,!!m.dikte);gecmisYukle()}}}
+baglan();
+const yolla=m=>ws&&ws.readyState==1&&ws.send(JSON.stringify(m));
+window.onerror=(msg,src,sat)=>yolla({t:'log',s:msg+' @'+sat});
+const titre=n=>navigator.vibrate&&navigator.vibrate(n);
+let hudT=null;function hud(t,sure,yesil){const h=$('#hud');h.textContent=t;h.className='acik'+(yesil?' gonder':'');clearTimeout(hudT);if(sure)hudT=setTimeout(()=>h.className='',sure)}
+const AD={BTN_TL2:'Sol tetik',BTN_TR:'Sağ tuş: yeni oturum',BTN_TL:'Sol tuş: kapanış',KEY_VOLUMEUP:'Ses +: önceki oturum',KEY_VOLUMEDOWN:'Ses −: sonraki oturum'};
+function tusGoster(k,d){if(d=='DOWN'&&k=='BTN_TL2')hud('🎤 Kayıt başladı, konuş')}
+async function gecmisYukle(){try{const l=await (await fetch('/gecmis')).json();$('#gecmisL').innerHTML=l.map(x=>'<li>'+x.replace(/</g,'&lt;')+'</li>').join('')}catch(_){}}
+gecmisYukle();
+const bk=$('#bk');
+bk.addEventListener('touchstart',e=>{e.preventDefault();bk.classList.add('basili');yolla({t:'tetik',durum:'DOWN'})},{passive:false});
+bk.addEventListener('touchend',e=>{e.preventDefault();bk.classList.remove('basili');yolla({t:'tetik',durum:'UP'})},{passive:false});
+document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{yolla({t:'claude',k:b.dataset.ck});titre(15)});
+// kapat: 1. basış onay ister, 2. basış 30 sn sonra kapatır; sonra "İptal" ile geri alınır
+const kp=$('#kapat');let kpD=0,kpT=null;
+kp.onclick=()=>{titre(30);clearTimeout(kpT);
+ if(kpD==0){kpD=1;kp.textContent='Emin misin? Tekrar bas';kpT=setTimeout(()=>{kpD=0;kp.textContent='Bilgisayarı kapat'},4000)}
+ else if(kpD==1){kpD=2;yolla({t:'kapat'});kp.textContent='30 sn içinde kapanıyor · İptal';hud('Bilgisayar 30 sn sonra kapanacak',4000)}
+ else{kpD=0;yolla({t:'kapat',iptal:1});kp.textContent='Bilgisayarı kapat';hud('Kapatma iptal edildi',2500,true)}};
+async function sistem(){try{const d=await (await fetch('/sistem')).json(),g=d.gpu||{},L=d.lim||{};
+ $('#cpu').textContent='%'+Math.round(d.cpu);$('#ram').textContent='%'+Math.round(d.ram);$('#ramd').textContent='RAM '+d.ramg+'/'+d.ramt+' GB';
+ $('#gpu').textContent=g.y!=null?'%'+Math.round(g.y):'–';$('#gpud').textContent='Ekran kartı'+(g.isi!=null?' · '+Math.round(g.isi)+'°C':'');$('#cpud').textContent='İşlemci'+(d.cpuisi!=null?' · '+Math.round(d.cpuisi)+'°C':'');
+ const sr=n=>n>=86400?Math.floor(n/86400)+'g '+Math.floor(n%86400/3600)+'s':Math.floor(n/3600)+'s '+Math.floor(n%3600/60)+'dk';
+ for(const[k,i,a]of[['five_hour','l5','Claude 5s'],['seven_day','l7','Claude hafta'],['codex5','c5','Codex 5s'],['codex7','c7','Codex hafta'],['neon5','n5','Gemini 5s'],['neon7','n7','Gemini hafta']]){const x=L[k];$('#'+i).textContent=x?'%'+Math.round(x.y):'–';$('#'+i+'d').textContent=a+(x&&x.kalan?' · '+sr(x.kalan):'')}
+}catch(_){}}
+sistem();setInterval(()=>{if(!document.hidden)sistem()},3000);
+</script></body></html>

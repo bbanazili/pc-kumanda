@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+android/build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.sifre
+test.bayrak
