@@ -1,4 +1,4 @@
-"""PC Kumanda ajanı v2.
+"""PC Kumanda ajanı v2 (2026-11-29 baştan yazıldı; eski sürüm git geçmişinde).
 
 Neden: ölçümde ADB-Wi-Fi tüneli 3-7 sn takılıyordu (p90 2,7-4,4 sn); doğrudan Wi-Fi p90 0,18 sn.
 Ses ve tuşlar artık ADB tünelinden geçmez:
@@ -52,7 +52,7 @@ def unicode_yaz(metin):
     for ch in metin:
         for up in (0, 4):
             i = INP(type=1); i.u.ki = KI(0, ord(ch), 4 | (2 if up else 0), 0, None); _send(i)
-VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "tab": 0x09}
+VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "tab": 0x09, "esc": 0x1B, "backspace": 0x08}
 def kombinasyon(k):
     vks = [VK.get(p) or ord(p.upper()) for p in k.lower().split("+")]
     for v in vks: tus(v)
@@ -94,11 +94,85 @@ def yeni_oturum():  # "New session" düğmesi UI Automation ile (fare yok)
     if TEST: log("TEST yeni_oturum"); return
     claude_one()
     subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(KOK / "yeni-oturum.ps1")], creationflags=EV)
-KAPANIS = os.environ.get("PCK_KAPANIS", "Oturum kapanışı: bu oturumda bitmeyen işleri kısa listele; eksik yoksa oturumu arşivle.")
+# Kapanış tuşu yalnız komutu yazar (varsayılan /kapat; PCK_KAPANIS ile değiştirilebilir).
+KAPANIS = os.environ.get("PCK_KAPANIS", "/kapat")
 def dikte_yaz(metin):
     if TEST: log("TEST dikte_yaz " + metin[:40]); return
     if not claude_onde(): log("dikte_yaz atlandi: Claude onde degil"); return
     unicode_yaz(metin); time.sleep(0.25); kombinasyon("enter")
+
+# ---------------- Claude komut düğmeleri (12-02) ----------------
+# Panelden yönetici oturumuna komut. Güvenlik: önde TEK oturum ve adı PCK_OTURUM (varsayılan "Ajan yöneticisi") olmalı, yazma kutusu boş olmalı
+# (claude-komut.ps1, UI Automation); değilse hiçbir şey yazılmaz, telefona iki kısa titreşim + panelde uyarı.
+# (metin, Enter): Enter=False olanlar argüman ister ya da ücretli/kalıcı: yalnız yazılır, kullanıcı tamamlar.
+KOMUT = {"compact": ("/compact", True), "konus": ("konuş", True), "durum": ("durum ne?", True), "evet": ("Evet", True),
+         "plan": ("/plan ", False), "goal": ("/goal ", False), "loop": ("/loop ", False), "schedule": ("/schedule ", False),
+         "ultra": ("/code-review ultra", False),
+         "e_low": ("/effort low", True), "e_medium": ("/effort medium", True), "e_high": ("/effort high", True),
+         "e_xhigh": ("/effort xhigh", True), "e_max": ("/effort max", True),
+         # orkestra: mod = effort; zincir düğmeleri yalnız başlangıç metni yazar
+         "k_kalite": ("/effort high", True), "k_tasarruf": ("/effort medium", True),
+         "z_arastirma": ("Orkestra · Araştırma/rapor zinciri (Neon → DeepSeek → Opus → denetçi): ", False),
+         "z_site": ("Orkestra · Site zinciri (DeepSeek → Sonnet → Opus → Codex sol + claude-seo → denetçi): ", False),
+         "z_teklif": ("Orkestra · Teklif/mail zinciri (Claude veri → Sonnet → DeepSeek → denetçi → kullanıcı onayı): ", False),
+         "z_sosyal": ("Orkestra · Sosyal gönderi zinciri (Neon → Sonnet → Codex görsel → gemini-lite → denetçi): ", False),
+         "z_kod": ("Orkestra · Kod/otomasyon zinciri (Nemotron / Opus → gemini-flash → Codex sol/astra): ", False),
+         "z_video": ("Orkestra · Video zinciri (DeepSeek → Opus → Sonnet → hyperframes → gemini-lite → denetçi): ", False),
+}
+# 12-02: model, Claude'un kendi model menüsünden seçilir (adlar ekrandan doğrulandı; /model yazmak varsayılanı kalıcı değiştirirdi)
+MODEL = {"m_fable": "Fable 5.2", "m_opus": "Opus 5.5", "m_sonnet": "Sonnet 5.5", "m_haiku": "Haiku 5.5"}
+CK_KILIT = threading.Lock()
+def _ck_ps(*a):
+    r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(KOK / "claude-komut.ps1"), *a],
+                       capture_output=True, timeout=20, creationflags=EV)
+    return r.stdout.decode("utf-8", "replace").strip()
+def ck_bilgi(m, hata=False):
+    yayinla({"ck": m, "hata": hata}); log("ck: " + m)
+    if hata:
+        titresim(); time.sleep(0.25); titresim()
+def claude_komut(k, kuru=False):
+    with CK_KILIT:
+        if k == "sus":  # telefondaki okumayı ve sıcak servis kuyruğunu durdur (yazı yok)
+            # isteğe bağlı: PCK_SUS_KOMUT="betik1.py --dur;betik2.py --dur" (sesli okuma araçlarını durdurur)
+            for a in [x.split() for x in os.environ.get("PCK_SUS_KOMUT", "").split(";") if x.strip()]:
+                subprocess.run([sys.executable, *a], capture_output=True, timeout=20, creationflags=EV)
+            return ck_bilgi("Okuma durduruldu")
+        if k == "model":
+            return yayinla({"model": _ck_ps("model")})
+        if k in MODEL:
+            claude_one(); time.sleep(0.2)
+            r = _ck_ps("modelsec", "-Hedef", MODEL[k], *(["-Kuru"] if kuru else []))
+            if not r.startswith("OK"): return ck_bilgi(r.replace("HATA: ", "") or "model menüsü cevap vermedi", True)
+            yayinla({"model": _ck_ps("model")})
+            return ck_bilgi(("[kuru] " if kuru else "") + "Model: " + MODEL[k] + ("" if kuru else " seçildi"))
+        if k != "dur" and k not in KOMUT: return ck_bilgi("Bilinmeyen komut: " + k, True)
+        claude_one(); time.sleep(0.2)
+        r = _ck_ps("kontrol", *([] if k == "dur" else ["-Bos"]))
+        if r != "OK": return ck_bilgi(r.replace("HATA: ", "") or "denetim cevap vermedi", True)
+        if k == "dur":
+            if not kuru: kombinasyon("esc")
+            return ck_bilgi("Durdur (Esc)" + (" [kuru]" if kuru else ""))
+        metin, enter = KOMUT[k]
+        unicode_yaz(metin); time.sleep(0.35)
+        yazilan = _ck_ps("deger").strip()
+        if yazilan != metin.strip():  # başka yere gittiyse ya da eksikse Enter basma
+            return ck_bilgi("Yazılan doğrulanamadı: '%s'" % yazilan[:40], True)
+        if kuru:
+            kombinasyon("ctrl+a"); kombinasyon("backspace")
+            return ck_bilgi("[kuru] '%s' yazıldı, doğrulandı, silindi (Enter yok)" % metin.strip())
+        if enter:
+            # 12-02: "/" komutlarında öneri menüsü açılır; ilk Enter menüden seçer, kutuda komut kalırsa ikinci Enter gönderir
+            if metin.startswith("/"): time.sleep(0.4)
+            kombinasyon("enter")
+            for deneme in range(4):
+                time.sleep(0.7); kalan = _ck_ps("deger").strip()
+                if not kalan: break
+                ilk = metin.strip().split()[0].lstrip("/")  # 12-02 05:53: menü seçimi "/" kaldırıp "compact" bırakır; ikinci Enter gerekir
+                if deneme == 3 or not kalan.lstrip("/").startswith(ilk):  # başka metin ya da boşalmadı: dokunma
+                    return ck_bilgi("Gönderilemedi, kutuda: '%s'" % kalan[:40], True)
+                log("ck: kutuda kaldi '%s', tekrar Enter" % kalan[:40]); kombinasyon("enter")
+            time.sleep(0.5); yayinla({"model": _ck_ps("model")})
+        ck_bilgi(("Gönderildi: " if enter else "Yazıldı, sen tamamla: ") + metin.strip())
 
 # ---------------- ADB ----------------
 ADB = next((a for a in [os.path.expandvars(r"%LOCALAPPDATA%\platform-tools\adb.exe")] +
@@ -120,13 +194,15 @@ def cihaz_bul():
 # kod gerekmez: mDNS ya da port taramasıyla TLS portu bulunur, bağlanıp tcpip 5555 açılır. Zayıf PC: en çok 5 dk'da bir.
 KOPRU = {"son": 0.0}
 def kablosuz_kopru():
+    # 12-01: mDNS denemesi ucuz, her turda yapılır (yeniden başlatma sonrası ~4 dk beklemeyi kaldırır);
+    # yalnız ağır port taraması 5 dk'da bir.
     ip = EV_ADRES[0].split(":")[0]
-    if time.time() - KOPRU["son"] < 300: return None
-    KOPRU["son"] = time.time()
     if subprocess.run(["ping", "-n", "1", "-w", "800", ip], capture_output=True, creationflags=EV).returncode: return None
     adaylar = ["%s:%s" % m.groups() for m in re.finditer(r"_adb-tls-connect\._tcp\s+([\d.]+):(\d+)", adb("mdns", "services", t=5))
                if m.group(1) == ip]
     if not adaylar:
+        if time.time() - KOPRU["son"] < 300: return None
+        KOPRU["son"] = time.time()
         acik = []
         def dene(p):
             try:
@@ -175,7 +251,7 @@ OLCUM = {"kmax": 0, "atilan": 0, "rms": 0.0}
 def _rms(k):
     import numpy as np
     p = np.frombuffer(k, dtype="<i2").astype(np.float32); return float(np.sqrt((p * p).mean())) if len(p) else 0.0
-try:  # Kırpmasız otomatik kazanç (sabit 4x gündüz sesi kırpıyordu)
+try:  # 11-29 "Dikte doğruluğu" oturumu: kırpmasız otomatik kazanç (sabit 4x gündüz sesi kırpıyordu)
     from ses_isle import Kazanc as _Kazanc
     _KZ = _Kazanc(); _kazanc = _KZ.isle
 except Exception:
@@ -184,7 +260,7 @@ except Exception:
         return np.clip(np.frombuffer(k, dtype="<i2").astype(np.float32) * 4.0, -32768, 32767).astype("<i2").tobytes()
 
 def yazici():
-    # Sanal mikrofon her an açık . Tuş basılı değilken kuyruk 2 parçayı (40 ms) geçmez: gecikme birikmez.
+    # Sanal mikrofon her an açık. Tuş basılı değilken kuyruk 2 parçayı (40 ms) geçmez: gecikme birikmez.
     # Basılıyken konuşma atılmaz; gerideyse yalnız sessiz parçalar atlanır.
     m = None
     while True:
@@ -193,7 +269,7 @@ def yazici():
         y = _kazanc(k)  # her parça kazançtan geçer: atılan parçada da zarf güncel kalsın, basışta kazanç doğru başlasın
         if not PTT["aktif"]:  # Claude bu sırada dinlemiyor; atmak konuşma kaybettirmez, yalnız gecikmeyi sıfırlar
             if q > 2: OLCUM["atilan"] += 1; continue
-        else:  # Kısık heceler atılmasın, yalnız sessizlik atılır
+        else:  # 11-29 dikte doğruluğu: kısık heceler atılmasın, yalnız sessizlik (eşikler o oturumun ölçümünden)
             r = _rms(k)
             if q > 60 or (q > 30 and r < 800) or (q > 8 and r < 250): OLCUM["atilan"] += 1; continue
         if TEST: continue
@@ -251,7 +327,7 @@ def ses_baglanti(c, ip):
     try:
         while True:
             while len(artik) >= 1920:
-                k, artik = artik[:1920], artik[1920:]; YAZ.put(k)
+                k, artik = artik[:1920], artik[1920:]; YAZ.put(k); ODAK.ses_ekle(k)
                 if PTT["aktif"]:
                     r = _rms(k)
                     if r > OLCUM["rms"]: OLCUM["rms"] = r
@@ -340,6 +416,64 @@ def ptt_dongu():
                 enter_zamanla(gecikme)
         except Exception as e: log("ptt hata " + repr(e)[:120])
 
+# ---------------- odak diktesi (12-01): sağ tetik basılı = konuş, bırakınca metin ODAKTAKİ pencereye yazılır ----------------
+# Claude'u öne almaz, Enter basmaz ("enter" diye bitirirsen basar). Kısa basış (<0,35 sn) eskisi gibi yeni oturum açar.
+from odak_dikte import OdakDikte, whisper_isit
+try:
+    from odak_widget import Gosterge
+    _GOST = None if TEST else Gosterge(log)
+except Exception as _e: _GOST = None
+def _odak_yaz(metin):
+    if TEST: log("TEST odak yaz " + metin[:40]); return
+    log("odak yaziliyor -> pencere: " + pencere_adi()[:40]); unicode_yaz(metin)
+def _odak_enter():
+    if not TEST: kb(0x0D, 0x1c); kb(0x0D, 0x1c, True)
+ODAK = OdakDikte(_odak_yaz, _odak_enter, log, lambda: threading.Thread(target=titresim, daemon=True).start(),
+             lambda d, m="": _GOST.goster(d, m) if _GOST else None)
+ODAK_T = {"basili": False}
+if not TEST: whisper_isit(log)
+
+def odak_kisayol():  # 12-01: Ctrl+Alt+D = odak diktesi aç/kapa (telefon tetikleri dolu); ses yine telefon mikrofonundan
+    if TEST: return
+    if not u32.RegisterHotKey(None, 77, 0x1 | 0x2 | 0x4000, 0x44): log("kisayol Ctrl+Alt+D kaydedilemedi"); return
+    log("kisayol Ctrl+Alt+D hazir"); m = wt.MSG()
+    while u32.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
+        if m.message == 0x312:
+            try:
+                if not ODAK.aktif: ODAK_T["basili"] = True; ODAK.basla()
+                else: ODAK_T["basili"] = False; ODAK.bitir(zorla=True)
+            except Exception as e: log("kisayol hata " + repr(e)[:100])
+
+def odak_fare():  # 12-01: sol+sağ fare tuşu AYNI ANDA basılı = odak diktesi, bırakınca biter. Düşük seviye fare kancası.
+    if TEST: return
+    LRESULT = ctypes.c_ssize_t
+    HOOKPROC = ctypes.WINFUNCTYPE(LRESULT, ctypes.c_int, wt.WPARAM, wt.LPARAM)
+    u32.CallNextHookEx.restype = LRESULT; u32.CallNextHookEx.argtypes = [wt.HHOOK, ctypes.c_int, wt.WPARAM, wt.LPARAM]
+    u32.SetWindowsHookExW.restype = wt.HHOOK; u32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, wt.HINSTANCE, wt.DWORD]
+    S = {"L": False, "R": False, "akor": False, "yutL": False, "yutR": False}
+    def kanca(n, w, l):
+        try:
+            if n == 0:
+                if w == 0x201:   # sol bas
+                    S["L"] = True
+                    if S["R"] and not S["akor"]: S["akor"] = True; S["yutL"] = True; ODAK_T["basili"] = True; ODAK.basla(); return 1
+                elif w == 0x204:  # sağ bas
+                    S["R"] = True
+                    if S["L"] and not S["akor"]: S["akor"] = True; S["yutR"] = True; ODAK_T["basili"] = True; ODAK.basla(); return 1
+                elif w in (0x202, 0x205):  # sol / sağ bırak
+                    sol = w == 0x202; S["L" if sol else "R"] = False
+                    yut = S["yutL" if sol else "yutR"]; S["yutL" if sol else "yutR"] = False
+                    if S["akor"]:
+                        S["akor"] = False; ODAK_T["basili"] = False; threading.Thread(target=ODAK.bitir, daemon=True).start()
+                    if yut: return 1
+        except Exception: pass
+        return u32.CallNextHookEx(None, n, w, l)
+    ref = HOOKPROC(kanca)  # referans tutulmalı
+    h = u32.SetWindowsHookExW(14, ref, None, 0)
+    if not h: log("fare kancasi kurulamadi"); return
+    log("fare akoru (sol+sag) hazir"); m = wt.MSG()
+    while u32.GetMessageW(ctypes.byref(m), None, 0, 0) > 0: pass
+
 # ---------------- tuşlar ----------------
 TUS = {"basili": False}
 def tus_isle(k, durum):
@@ -348,14 +482,20 @@ def tus_isle(k, durum):
         if durum == "DOWN" and not TUS["basili"]: TUS_OLAY.put(("bas", time.time()))
         elif durum == "UP" and TUS["basili"]: TUS_OLAY.put(("birak", time.time()))
         TUS["basili"] = durum == "DOWN"; return
+    if k == "BTN_TR":
+        if durum == "DOWN" and not ODAK_T["basili"]: ODAK_T["basili"] = True; ODAK.basla()
+        elif durum == "UP" and ODAK_T["basili"]:
+            ODAK_T["basili"] = False
+            if not ODAK.bitir(): yeni_oturum()
+        return
     if durum != "DOWN": return
     if k == "KEY_VOLUMEUP": oturum_gecis(True)
     elif k == "KEY_VOLUMEDOWN": oturum_gecis(False)
-    elif k == "BTN_TR": yeni_oturum()
     elif k == "BTN_TL":
         if TEST: log("TEST kapanis"); return
         if not claude_onde(): log("kapanis atlandi: Claude onde degil"); return
-        unicode_yaz(KAPANIS); time.sleep(0.3); kombinasyon("enter")
+        # "/" komut menüsü açar: ilk Enter menüden seçer, ikinci Enter gönderir (11-30 "ENTER BASMIYOR"). Boş kutuda ikinci Enter zararsız.
+        unicode_yaz(KAPANIS); time.sleep(0.8); kombinasyon("enter"); time.sleep(0.6); kombinasyon("enter"); log("kapanis yazildi: /kapat + 2 enter")
 # Tuşlar İKİ yoldan birden dinlenir:
 #  - adb: "adb shell getevent -lt" (eski ajanın kanıtlanmış yolu; ADB tüneli takılınca gecikir)
 #  - wifi/tailscale: telefondaki "nc -L -p 8792 cat /dev/input/event2" sunucusu, ham çekirdek olayı
@@ -492,7 +632,7 @@ def yayinla(m):
         for c in list(ISTEMCI): asyncio.run_coroutine_threadsafe(c.send_str(json.dumps(m)), DONGU)
 
 async def ws(req):
-    s = web.WebSocketResponse(heartbeat=20); await s.prepare(req); ISTEMCI.add(s); panel_tetik = False
+    s = web.WebSocketResponse(heartbeat=20); await s.prepare(req); ISTEMCI.add(s); panel_tetik = False; odak_basili = False
     async for msg in s:
         try:
             m = json.loads(msg.data); t = m.get("t"); dongu = asyncio.get_running_loop()
@@ -502,13 +642,17 @@ async def ws(req):
             elif t == "log": log("panel: " + str(m.get("s"))[:200])
             elif t == "tetik":  # paneldeki bas-konuş
                 panel_tetik = m["durum"] == "DOWN"; await dongu.run_in_executor(None, tus_isle, "BTN_TL2", m["durum"])
+            elif t == "odak":  # odak diktesi: panel düğmesi (durum DOWN/UP)
+                odak_basili = m["durum"] == "DOWN"; await dongu.run_in_executor(None, tus_isle, "BTN_TR", m["durum"])
             elif t == "claude": await dongu.run_in_executor(None, tus_isle, m["k"], "DOWN")          # oturum düğmeleri
+            elif t == "ck": await dongu.run_in_executor(None, claude_komut, m["k"], bool(m.get("kuru")))  # 12-02 komut düğmeleri
             elif t == "kapat":  # bilgisayarı 30 sn sonra kapat; "iptal" geri alır
                 if not TEST: subprocess.run(["shutdown", "/a"] if m.get("iptal") else ["shutdown", "/s", "/t", "30"], creationflags=EV)
                 log("kapat " + ("iptal" if m.get("iptal") else "30sn"))
         except Exception as e:
             log("ws hata " + repr(e)[:150]); await s.send_str(json.dumps({"hata": str(e)}))
     ISTEMCI.discard(s)
+    if odak_basili: tus_isle("BTN_TR", "UP")
     if panel_tetik: tus_isle("BTN_TL2", "UP")  # panel basılıyken kapandı: dikte takılı kalmasın
     return s
 
@@ -540,7 +684,7 @@ def cpu_isi():  # LibreHardwareMonitor web (127.0.0.1:8085)
         gez(j); return max(bul)[1] if bul else None
     except Exception: return None
 GEMINI_DURUM = {}
-def gemini_dongu():  # isteğe bağlı: Antigravity CLI (agy) Gemini kotası: agy /quota, 5 dk'da bir
+def gemini_dongu():  # Antigravity (Neon dahil Gemini grubu) kotası: agy /quota, 5 dk'da bir
     import datetime as dt
     agy = os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Links\agy.exe")
     if not os.path.exists(agy): agy = "agy"
@@ -600,7 +744,11 @@ async def koken_denetle(req, handler):  # tarayıcıdaki yabancı sayfa ws/ayar/
     o = req.headers.get("Origin")
     if o and o not in ("http://localhost:%d" % PORT, "http://127.0.0.1:%d" % PORT):
         log("reddedildi origin " + o[:60]); raise web.HTTPForbidden()
-    return await handler(req)
+    r = await handler(req)
+    if req.path in ("/", "/yeni"):  # 12-02: telefon WebView'ı eski paneli önbellekten açıyordu (yeni düğmeler görünmedi)
+        try: r.headers["Cache-Control"] = "no-store"
+        except Exception: pass
+    return r
 
 async def basla(app):
     global DONGU
@@ -608,7 +756,8 @@ async def basla(app):
 
 def uygulama():
     app = web.Application(client_max_size=64 * 1024**2, middlewares=[koken_denetle])
-    app.add_routes([web.get("/", lambda r: web.FileResponse(KOK / "panel.html")), web.get("/ws", ws), web.get("/ayar", ayar),
+    app.add_routes([web.get("/", lambda r: web.FileResponse(KOK / "panel.html")),
+                    web.get("/ws", ws), web.get("/ayar", ayar),
                     web.get("/olay", olay), web.post("/dikte", kapali), web.post("/ses", kapali), web.post("/ara", ara),
                     web.get("/gecmis", gecmis), web.get("/sistem", sistem)])
     app.on_startup.append(basla)
@@ -635,6 +784,6 @@ if __name__ == "__main__":
     u32.SetProcessDPIAware()
     import atexit; tuslari_birak(); atexit.register(tuslari_birak)
     log("ajan v2 basladi%s (panel %d, ses %d)" % (" TEST" if TEST else "", PORT, SES_PORT))
-    for f in (yazici, ses_sunucu, ptt_dongu, olcer, baglanti_dongu, tus_wifi_dongu, tus_adb_dongu) + (() if TEST else (gemini_dongu,)):
+    for f in (odak_kisayol, odak_fare, yazici, ses_sunucu, ptt_dongu, olcer, baglanti_dongu, tus_wifi_dongu, tus_adb_dongu) + (() if TEST else (gemini_dongu,)):
         threading.Thread(target=f, daemon=True).start()
     web.run_app(uygulama(), host="127.0.0.1", port=PORT, print=None)

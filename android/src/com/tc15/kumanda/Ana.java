@@ -22,6 +22,7 @@ public class Ana extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         w = new WebView(this);
         WebSettings s = w.getSettings();
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE); w.clearCache(true);  // 12-02: panel her açılışta PC'den taze gelsin
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
         w.addJavascriptInterface(this, "Android");
         w.setWebViewClient(new WebViewClient() {
@@ -77,6 +78,8 @@ public class Ana extends Activity {
             sr.cancel(); sr.startListening(i);
         });
     }
+    @JavascriptInterface public void sonOkuma() { Oynatici.cal(this); }  // 12-02: panel "Son okumayı çal"
+    @JavascriptInterface public void okumaDur() { Oynatici.dur(); }
     @JavascriptInterface public void bitir() { runOnUiThread(() -> { if (sr != null) sr.stopListening(); }); }
 
     @Override protected void onResume() {

@@ -3,72 +3,181 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <title>PC Kumanda</title>
 <style>
-:root{--bg:#000;--fg:#f2f2f2;--k:#262626;--a:#e8603c;--r:#b3261e}
+/* 12-02 v3 arayüz: alt sekmeler (Konuş / Claude / Bilgisayar / Geçmiş), gruplu kartlar, büyük dokunma alanları, koyu tema */
+:root{--bg:#0b0b0d;--kart:#17171b;--dugme:#24242a;--dugme2:#2e2e36;--fg:#f3f3f5;--sol:#9a9aa5;--a:#e8603c;--a2:#ff7a52;
+ --kirmizi:#7a1d17;--yesil:#1e7a3a;--mavi:#8fc3ff;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:15px system-ui;user-select:none}
-main{padding:16px;max-width:520px;margin:0 auto}
-#hud{position:fixed;left:10px;right:10px;top:10px;z-index:7;padding:12px 14px;border-radius:12px;background:#b3261eee;color:#fff;font-size:17px;display:none}
-#hud.acik{display:block}#hud.gonder{background:#1e7a3aee}
-#durum{padding:4px 0 12px;font-size:13px;color:#aaa}
-#bk{width:100%;padding:40px 0;border:0;border-radius:16px;background:var(--a);color:#fff;font-size:21px}
-#bk.basili{background:var(--r)}
-.olc{display:flex;gap:8px;margin:0 0 12px}.olc div{flex:1;background:var(--k);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:#aaa}.olc b{display:block;font-size:20px;color:var(--fg)}
-.satir{display:flex;gap:8px;margin:8px 0}.satir>*{flex:1}
-.satir button{padding:16px 2px;border:0;border-radius:12px;background:var(--k);color:var(--fg);font-size:15px}
-.satir button:active{background:var(--a)}
-ul{list-style:none;padding:0;margin:4px 0 12px;font-size:13px;color:#aaa;max-height:160px;overflow:auto}
-li{padding:4px 0;border-bottom:1px solid #222}
-small{color:#777}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:16px/1.3 system-ui,-apple-system,Roboto,sans-serif;user-select:none}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;background:linear-gradient(var(--bg) 80%,#0b0b0d00)}
+#durum{font-size:14px;color:var(--sol);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cip{font-size:13px;padding:6px 10px;border-radius:999px;background:var(--dugme);color:var(--mavi);white-space:nowrap}
+main{padding:0 14px 96px;max-width:560px;margin:0 auto}
+.sayfa{display:none}.sayfa.acik{display:block}
+.kart{background:var(--kart);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.kart h2{margin:0 0 10px;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sol)}
+.kart h2 span{text-transform:none;letter-spacing:0;font-weight:400}
+.izgara{display:grid;gap:10px;grid-template-columns:repeat(var(--s,2),1fr)}
+.izgara+.izgara{margin-top:10px}
+button{font:inherit;color:var(--fg);border:0;border-radius:14px;background:var(--dugme);min-height:58px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+button small{font-size:15px;color:var(--fg)}
+button i{font-style:normal;font-size:11px;color:var(--sol);line-height:1.25;text-align:center}
+.izgara.zincir button{min-height:84px;padding:10px 8px}
+button:active{background:var(--a);transform:scale(.97)}
+button.tehlike{background:var(--kirmizi)}
+button.secili{background:#1d3a5c;box-shadow:inset 0 0 0 2px var(--mavi)}
+#bk{width:100%;min-height:170px;border-radius:24px;background:radial-gradient(circle at 50% 35%,var(--a2),var(--a));font-size:22px;font-weight:600;box-shadow:0 10px 30px #e8603c33}
+#bk .ikon{font-size:44px}
+#bk.basili{background:#b3261e;transform:scale(.98)}
+.olc{display:grid;gap:10px;grid-template-columns:repeat(var(--s,3),1fr)}
+.olc div{background:var(--dugme);border-radius:14px;padding:12px 6px;text-align:center;font-size:12px;color:var(--sol)}
+.olc b{display:block;font-size:22px;color:var(--fg);margin-bottom:2px}
+ul{list-style:none;padding:0;margin:0;font-size:15px}
+li{padding:10px 2px;border-bottom:1px solid #26262c;color:#d6d6dc}
+li:last-child{border:0}
+.ipucu{font-size:13px;color:var(--sol);margin:8px 2px 0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#121215f2;border-top:1px solid #26262c;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;min-height:56px;border-radius:12px;font-size:12px;color:var(--sol)}
+nav button .ikon{font-size:22px}
+nav button.acik{color:var(--fg);background:var(--dugme)}
+#hud{position:fixed;left:12px;right:12px;top:10px;z-index:9;padding:14px 16px;border-radius:14px;background:#b3261ef0;color:#fff;font-size:17px;display:none;box-shadow:0 8px 24px #0008}
+#hud.acik{display:block}#hud.gonder{background:#1e7a3af0}
 </style></head><body>
 <div id="hud"></div>
+<header><div id="durum">bağlanıyor…</div><div class="cip" id="modG" style="color:#ffd28f">mod –</div><div class="cip" id="modelG">model –</div></header>
 <main>
- <div id="durum">bağlanıyor…</div>
- <button id="bk">🎤 Basılı tut, konuş</button>
- <div class="satir"><button data-ck="KEY_VOLUMEUP">◀ Önceki</button><button data-ck="KEY_VOLUMEDOWN">Sonraki ▶</button></div>
- <div class="satir"><button data-ck="BTN_TR">＋ Yeni oturum</button><button data-ck="BTN_TL">Oturumu kapat</button></div>
- <div class="satir"><button id="kapat" style="background:#5a1410">Bilgisayarı kapat</button></div>
- <small>Bilgisayar</small>
- <div class="olc"><div><b id="cpu">–</b><span id="cpud">İşlemci</span></div><div><b id="ram">–</b><span id="ramd">RAM</span></div><div><b id="gpu">–</b><span id="gpud">Ekran kartı</span></div></div>
- <small>Limitler</small>
- <div class="olc"><div><b id="l5">–</b><span id="l5d">Claude 5s</span></div><div><b id="l7">–</b><span id="l7d">Claude hafta</span></div></div>
- <div class="olc"><div><b id="c5">–</b><span id="c5d">Codex 5s</span></div><div><b id="c7">–</b><span id="c7d">Codex hafta</span></div></div>
- <div class="olc"><div><b id="n5">–</b><span id="n5d">Gemini 5s</span></div><div><b id="n7">–</b><span id="n7d">Gemini hafta</span></div></div>
- <small>Claude'a gönderilenler</small><ul id="gecmisL"></ul>
+ <!-- KONUŞ -->
+ <section class="sayfa acik" id="s-konus">
+  <div class="kart">
+   <button id="bk"><span class="ikon">🎤</span>Basılı tut, konuş</button>
+   <div class="izgara" style="margin-top:10px">
+    <button data-ck="KEY_VOLUMEUP">◀ Önceki<small>oturum</small></button><button data-ck="KEY_VOLUMEDOWN">Sonraki ▶<small>oturum</small></button>
+   </div>
+  </div>
+  <div class="kart"><h2>Hızlı komut <span>· yönetici oturumuna</span></h2>
+   <div class="izgara" style="--s:3">
+    <button data-yk="evet">✅<small>Evet</small></button><button data-yk="durum">❓<small>Durum ne?</small></button><button data-yk="dur" class="tehlike">⏹<small>Durdur</small></button>
+   </div>
+   <div class="izgara" style="--s:3">
+    <button data-yk="compact">🗜<small>Compact</small></button><button data-yk="konus">🗣<small>Konuş</small></button><button data-yk="sus">🤫<small>Sus</small></button>
+   </div>
+  </div>
+  <div class="kart"><h2>Sesli okuma <span>· telefon hoparlörü</span></h2>
+   <div class="izgara"><button id="sonoku">🔊<small>Son okumayı çal</small></button><button id="okudur">⏹<small>Okumayı durdur</small></button></div>
+  </div>
+ </section>
+ <!-- CLAUDE -->
+ <section class="sayfa" id="s-claude">
+  <div class="kart"><h2>Oturum</h2>
+   <div class="izgara"><button data-ck="BTN_TR">＋<small>Yeni oturum</small></button><button data-ck="BTN_TL">🔚<small>Oturumu kapat</small></button></div>
+  </div>
+  <div class="kart"><h2>Modlar <span>· yazar, sen dikteyle tamamla</span></h2>
+   <div class="izgara" style="--s:3"><button data-yk="plan">📋<small>Plan</small></button><button data-yk="goal">🎯<small>Goal</small></button><button data-yk="loop">🔁<small>Loop</small></button></div>
+   <div class="izgara"><button data-yk="schedule">🗓<small>Schedule</small></button><button data-yk="ultra">🔍<small>Ultra inceleme ($)</small></button></div>
+  </div>
+  <div class="kart"><h2>Effort <span id="effG"></span></h2>
+   <div class="izgara" style="--s:5"><button data-yk="e_low" data-e="low">low</button><button data-yk="e_medium" data-e="medium">med</button><button data-yk="e_high" data-e="high">high</button><button data-yk="e_xhigh" data-e="xhigh">xhigh</button><button data-yk="e_max" data-e="max">max</button></div>
+  </div>
+  <div class="kart"><h2>Model <span>· Claude menüsünden seçer</span></h2>
+   <div class="izgara"><button data-yk="m_fable" data-m="fable">Fable<small>5.2</small></button><button data-yk="m_opus" data-m="opus">Opus<small>5.5</small></button></div>
+   <div class="izgara"><button data-yk="m_sonnet" data-m="sonnet">Sonnet<small>5.5</small></button><button data-yk="m_haiku" data-m="haiku">Haiku<small>5.5</small></button></div>
+   <p class="ipucu">Komutlar yalnız önde "Ajan yöneticisi" açık ve yazma kutusu boşken gider; değilse telefon iki kez titrer.</p>
+  </div>
+ </section>
+ <!-- ORKESTRA -->
+ <section class="sayfa" id="s-ork">
+  <div class="kart"><h2>Orkestra modu <span id="modA"></span></h2>
+   <div class="izgara"><button data-yk="k_kalite" data-k="kalite">🏆<small>Kalite</small><i>effort high · en iyi modeller</i></button><button data-yk="k_tasarruf" data-k="tasarruf">💰<small>Tasarruf</small><i>effort medium · ucuz modeller önce</i></button></div>
+  </div>
+  <div class="kart"><h2>Hazır zincirler <span>· yazar, sen dikteyle tamamla</span></h2>
+   <div class="izgara zincir">
+    <button data-yk="z_arastirma">Araştırma / rapor<i>Neon → DeepSeek → Opus → denetçi</i></button>
+    <button data-yk="z_site">Site<i>DeepSeek → Sonnet → Opus → Codex + SEO → denetçi</i></button>
+    <button data-yk="z_teklif">Teklif / mail<i>veri → Sonnet → DeepSeek → denetçi → onay</i></button>
+    <button data-yk="z_sosyal">Sosyal gönderi<i>Neon → Sonnet → Codex görsel → denetçi</i></button>
+    <button data-yk="z_kod">Kod / otomasyon<i>Nemotron / Opus → flash → Codex</i></button>
+    <button data-yk="z_video">Video<i>DeepSeek → Opus → Sonnet → hyperframes → denetçi</i></button>
+   </div>
+  </div>
+ </section>
+ <!-- BİLGİSAYAR -->
+ <section class="sayfa" id="s-pc">
+  <div class="kart"><h2>Bilgisayar</h2>
+   <div class="olc"><div><b id="cpu">–</b><span id="cpud">İşlemci</span></div><div><b id="ram">–</b><span id="ramd">RAM</span></div><div><b id="gpu">–</b><span id="gpud">Ekran kartı</span></div></div>
+  </div>
+  <div class="kart"><h2>Limitler</h2>
+   <div class="olc" style="--s:2"><div><b id="l5">–</b><span id="l5d">Claude 5s</span></div><div><b id="l7">–</b><span id="l7d">Claude hafta</span></div>
+    <div><b id="c5">–</b><span id="c5d">Codex 5s</span></div><div><b id="c7">–</b><span id="c7d">Codex hafta</span></div>
+    <div><b id="n5">–</b><span id="n5d">Neon 5s</span></div><div><b id="n7">–</b><span id="n7d">Neon hafta</span></div></div>
+  </div>
+  <div class="kart"><h2>Güç</h2><div class="izgara" style="--s:1"><button id="kapat" class="tehlike">🔌 Bilgisayarı kapat</button></div></div>
+ </section>
+ <!-- GEÇMİŞ -->
+ <section class="sayfa" id="s-gecmis">
+  <div class="kart"><h2>Claude'a gönderilenler</h2><ul id="gecmisL"></ul></div>
+ </section>
 </main>
+<nav>
+ <button data-s="konus" class="acik"><span class="ikon">🎤</span>Konuş</button>
+ <button data-s="claude"><span class="ikon">✦</span>Claude</button>
+ <button data-s="ork"><span class="ikon">🎼</span>Orkestra</button>
+ <button data-s="pc"><span class="ikon">🖥</span>Bilgisayar</button>
+ <button data-s="gecmis"><span class="ikon">🕘</span>Geçmiş</button>
+</nav>
 <script>
 const $=s=>document.querySelector(s),dur=$('#durum');
 let ws;
 function baglan(){ws=new WebSocket(`ws://${location.host}/ws`);
- ws.onopen=()=>dur.textContent='🟢 Bağlı';
+ ws.onopen=()=>{dur.textContent='🟢 Bağlı';yolla({t:'ck',k:'model'})};
  ws.onclose=()=>{dur.textContent='🔴 Koptu, yeniden bağlanıyor…';setTimeout(baglan,1500)};
  ws.onmessage=e=>{const m=JSON.parse(e.data);
+  if(m.yenile){location.reload();return}  // ajan: panel güncellendi
   if(m.tus)tusGoster(m.tus,m.durum);
   else if(m.ara!==undefined){const h=m.ara.startsWith('!hata');hud(m.ara=='!hazir'?'🎤 Dinliyor… konuş':m.ara=='!cozuluyor'?'⏳ Yazıya dökülüyor…':h?'⚠ Ses anlaşılmadı':'🎤 '+m.ara,h?2500:0)}
+  else if(m.ck!==undefined){hud((m.hata?'⚠ ':'✓ ')+m.ck,3500,!m.hata);if(m.hata)titre([80,120,80])}
+  else if(m.model!==undefined)modelGoster(m.model||'')
   else if(m.dikte!==undefined){hud(m.dikte?"✓ Gönderildi: "+m.dikte:'⚠ Ses anlaşılmadı',3000,!!m.dikte);gecmisYukle()}}}
 baglan();
 const yolla=m=>ws&&ws.readyState==1&&ws.send(JSON.stringify(m));
 window.onerror=(msg,src,sat)=>yolla({t:'log',s:msg+' @'+sat});
 const titre=n=>navigator.vibrate&&navigator.vibrate(n);
 let hudT=null;function hud(t,sure,yesil){const h=$('#hud');h.textContent=t;h.className='acik'+(yesil?' gonder':'');clearTimeout(hudT);if(sure)hudT=setTimeout(()=>h.className='',sure)}
-const AD={BTN_TL2:'Sol tetik',BTN_TR:'Sağ tuş: yeni oturum',BTN_TL:'Sol tuş: kapanış',KEY_VOLUMEUP:'Ses +: önceki oturum',KEY_VOLUMEDOWN:'Ses −: sonraki oturum'};
 function tusGoster(k,d){if(d=='DOWN'&&k=='BTN_TL2')hud('🎤 Kayıt başladı, konuş')}
-async function gecmisYukle(){try{const l=await (await fetch('/gecmis')).json();$('#gecmisL').innerHTML=l.map(x=>'<li>'+x.replace(/</g,'&lt;')+'</li>').join('')}catch(_){}}
+// "Model: Opus 5.5 Medium" -> çip + seçili effort/model düğmesi
+function modelGoster(t){t=t.replace('Model: ','');$('#modelG').textContent=t||'model –';const k=t.toLowerCase();
+ const e=['xhigh','max','high','medium','low'].find(x=>k.split(/\s+/).includes(x));$('#effG').textContent=e?'· şu an '+e:'';
+ document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('secili',b.dataset.e==e));
+ document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('secili',k.startsWith(b.dataset.m)));
+ const mod=e?(['high','xhigh','max'].includes(e)?'kalite':'tasarruf'):'';$('#modG').textContent=mod?(mod=='kalite'?'🏆 Kalite':'💰 Tasarruf'):'mod –';
+ $('#modA').textContent=mod?'· şu an '+(mod=='kalite'?'Kalite':'Tasarruf'):'';document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('secili',b.dataset.k==mod))}
+// sekmeler (son seçilen hatırlanır)
+function sayfa(s){document.querySelectorAll('.sayfa').forEach(x=>x.classList.toggle('acik',x.id=='s-'+s));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('acik',b.dataset.s==s));try{localStorage.sayfa=s}catch(_){};window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{titre(10);sayfa(b.dataset.s)});
+try{if(localStorage.sayfa)sayfa(localStorage.sayfa)}catch(_){}
+async function gecmisYukle(){try{const l=await (await fetch('/gecmis')).json();$('#gecmisL').innerHTML=l.length?l.map(x=>'<li>'+x.replace(/</g,'&lt;')+'</li>').join(''):'<li>Henüz yok</li>'}catch(_){}}
 gecmisYukle();
 const bk=$('#bk');
 bk.addEventListener('touchstart',e=>{e.preventDefault();bk.classList.add('basili');yolla({t:'tetik',durum:'DOWN'})},{passive:false});
 bk.addEventListener('touchend',e=>{e.preventDefault();bk.classList.remove('basili');yolla({t:'tetik',durum:'UP'})},{passive:false});
+bk.addEventListener('touchcancel',e=>{bk.classList.remove('basili');yolla({t:'tetik',durum:'UP'})});
 document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{yolla({t:'claude',k:b.dataset.ck});titre(15)});
+// yönetici komut düğmeleri (ajan önde "Ajan yöneticisi" + boş kutu denetler)
+document.querySelectorAll('[data-yk]').forEach(b=>b.onclick=()=>{titre(30);yolla({t:'ck',k:b.dataset.yk})});
+// telefon hoparlöründe son sesli okuma (APK 2.1+ Android.sonOkuma / okumaDur)
+$('#sonoku').onclick=()=>{titre(20);try{Android.sonOkuma()}catch(e){hud('Uygulama 2.1 gerekli',2500)}};
+$('#okudur').onclick=()=>{titre(20);try{Android.okumaDur()}catch(e){}};
 // kapat: 1. basış onay ister, 2. basış 30 sn sonra kapatır; sonra "İptal" ile geri alınır
 const kp=$('#kapat');let kpD=0,kpT=null;
 kp.onclick=()=>{titre(30);clearTimeout(kpT);
- if(kpD==0){kpD=1;kp.textContent='Emin misin? Tekrar bas';kpT=setTimeout(()=>{kpD=0;kp.textContent='Bilgisayarı kapat'},4000)}
+ if(kpD==0){kpD=1;kp.textContent='Emin misin? Tekrar bas';kpT=setTimeout(()=>{kpD=0;kp.textContent='🔌 Bilgisayarı kapat'},4000)}
  else if(kpD==1){kpD=2;yolla({t:'kapat'});kp.textContent='30 sn içinde kapanıyor · İptal';hud('Bilgisayar 30 sn sonra kapanacak',4000)}
- else{kpD=0;yolla({t:'kapat',iptal:1});kp.textContent='Bilgisayarı kapat';hud('Kapatma iptal edildi',2500,true)}};
-async function sistem(){try{const d=await (await fetch('/sistem')).json(),g=d.gpu||{},L=d.lim||{};
+ else{kpD=0;yolla({t:'kapat',iptal:1});kp.textContent='🔌 Bilgisayarı kapat';hud('Kapatma iptal edildi',2500,true)}};
+async function sistem(){if(!$('#s-pc').classList.contains('acik'))return;try{const d=await (await fetch('/sistem')).json(),g=d.gpu||{},L=d.lim||{};
  $('#cpu').textContent='%'+Math.round(d.cpu);$('#ram').textContent='%'+Math.round(d.ram);$('#ramd').textContent='RAM '+d.ramg+'/'+d.ramt+' GB';
  $('#gpu').textContent=g.y!=null?'%'+Math.round(g.y):'–';$('#gpud').textContent='Ekran kartı'+(g.isi!=null?' · '+Math.round(g.isi)+'°C':'');$('#cpud').textContent='İşlemci'+(d.cpuisi!=null?' · '+Math.round(d.cpuisi)+'°C':'');
  const sr=n=>n>=86400?Math.floor(n/86400)+'g '+Math.floor(n%86400/3600)+'s':Math.floor(n/3600)+'s '+Math.floor(n%3600/60)+'dk';
- for(const[k,i,a]of[['five_hour','l5','Claude 5s'],['seven_day','l7','Claude hafta'],['codex5','c5','Codex 5s'],['codex7','c7','Codex hafta'],['neon5','n5','Gemini 5s'],['neon7','n7','Gemini hafta']]){const x=L[k];$('#'+i).textContent=x?'%'+Math.round(x.y):'–';$('#'+i+'d').textContent=a+(x&&x.kalan?' · '+sr(x.kalan):'')}
+ for(const[k,i,a]of[['five_hour','l5','Claude 5s'],['seven_day','l7','Claude hafta'],['codex5','c5','Codex 5s'],['codex7','c7','Codex hafta'],['neon5','n5','Neon 5s'],['neon7','n7','Neon hafta']]){const x=L[k];$('#'+i).textContent=x?'%'+Math.round(x.y):'–';$('#'+i+'d').textContent=a+(x&&x.kalan?' · '+sr(x.kalan):'')}
 }catch(_){}}
 sistem();setInterval(()=>{if(!document.hidden)sistem()},3000);
+document.querySelector('nav [data-s="pc"]').addEventListener('click',sistem);
 </script></body></html>

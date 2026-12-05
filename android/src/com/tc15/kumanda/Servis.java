@@ -33,7 +33,10 @@ public class Servis extends Service {
         Notification n = new Notification.Builder(this, "k").setContentTitle("PC Kumanda")
             .setContentText("Mikrofon PC'ye bağlı").setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Ana.class), PendingIntent.FLAG_IMMUTABLE))
+            .addAction(new Notification.Action.Builder(null, "Son okumayı çal",
+                PendingIntent.getService(this, 1, new Intent(this, Servis.class).setAction("CAL"), PendingIntent.FLAG_IMMUTABLE)).build())
             .setOngoing(true).build();
+        getExternalFilesDir(null);  // 2.1: PC'nin adb push ile son-okuma.wav koyacağı klasör
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         else startForeground(1, n);
         try {  // Wi-Fi güç tasarrufu paketleri 100-300 ms geciktirir; yüksek performans kilidi
@@ -165,7 +168,7 @@ public class Servis extends Service {
         try {
             int b;
             while ((b = in.read()) >= 0)
-                if (b == 'V') ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE));
+                if (b == 'V') { Oynatici.dur(); ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(VibrationEffect.createOneShot(80, VibrationEffect.DEFAULT_AMPLITUDE)); }  // dikte açıldı: okuma mikrofona girmesin
         } catch (Exception ignored) {}
     }
 
@@ -175,7 +178,10 @@ public class Servis extends Service {
     }
     static void uyu(long ms) { try { Thread.sleep(ms); } catch (InterruptedException ignored) {} }
 
-    @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
+    @Override public int onStartCommand(Intent i, int f, int id) {
+        if (i != null && "CAL".equals(i.getAction())) Oynatici.cal(this);
+        return START_STICKY;
+    }
     @Override public void onDestroy() {
         calis = false;
         try { if (wifiKilit != null) wifiKilit.release(); } catch (Exception ignored) {}

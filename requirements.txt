@@ -2,3 +2,5 @@ numpy
 aiohttp
 sounddevice
 psutil
+# isteğe bağlı: odak diktesinde Gemini yoksa yerel yedek
+faster-whisper

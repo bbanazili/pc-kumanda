@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.tc15.kumanda" android:versionCode="8" android:versionName="2.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.tc15.kumanda" android:versionCode="10" android:versionName="2.2">
   <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -17,7 +17,10 @@
     </activity>
     <service android:name=".Servis" android:exported="false" android:foregroundServiceType="microphone"/>
     <receiver android:name=".Acilis" android:exported="true">
-      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/></intent-filter>
+      <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+    </receiver>
+    <receiver android:name=".Cal" android:exported="true" android:permission="android.permission.DUMP">
+      <intent-filter><action android:name="com.tc15.kumanda.CAL"/><action android:name="com.tc15.kumanda.DUR"/></intent-filter>
     </receiver>
   </application>
 </manifest>
