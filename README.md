@@ -1,6 +1,8 @@
 # PC Kumanda: telefondan bas-konuş dikte
 
-Android telefonun fiziksel bir tuşunu **bas-konuş** düğmesine çevirir. Tuş basılıyken telefonun mikrofonu bilgisayardaki sanal mikrofona canlı akar ve masaüstü uygulamasının kendi sesli yazma kısayolu açılır. Tuş bırakılınca yazı kutuya düşer ve gönderilir. Bilgisayara yalnız telefondan erişilen durumlar için yazıldı (Windows + Claude Desktop ile denendi).
+Android telefonun fiziksel bir tuşunu **bas-konuş** düğmesine çevirir. Tuşa basınca masaüstü uygulamasının kendi sesli yazma kısayolu açılır, telefonun mikrofonu bilgisayardaki sanal mikrofondan dinlenir. Tuş bırakılınca yazı kutuya düşer ve gönderilir. Bilgisayara yalnız telefondan erişilen durumlar için yazıldı (Windows + Claude Desktop ile denendi).
+
+> **Mikrofon sürekli açıktır.** Uygulama çalıştığı sürece (telefon yeniden başlayınca da kendiliğinden) ses, tuşa basılmasa bile bilgisayara akar; tuş yalnız yazıya dökmeyi başlatır. Bilgisayardaki her uygulama bu sesi sanal mikrofondan alabilir. İstemiyorsanız uygulamayı durdurun ya da kaldırın. Çevrenizdekileri bilgilendirmek size aittir.
 
 ## Nasıl çalışır
 
@@ -10,7 +12,7 @@ Telefon (PC Kumanda uygulaması)          Windows PC (ajan.py)
   tuş olayları (getevent) ─ adb / Wi-Fi ▶  tuş basılı: Ctrl+F13 basılı tut; bırakınca bırak + Enter
 ```
 
-- **Ses yolu:** telefon sesi doğrudan Wi-Fi ile gelir (ADB tüneli yedek). Bağlantı nonce + HMAC-SHA256 ile doğrulanır; anahtar ağa çıkmaz, telefona yalnız adb üzerinden verilir.
+- **Ses yolu:** telefon sesi doğrudan Wi-Fi ile gelir (ADB tüneli yedek). Telefon kendini bilgisayara nonce + HMAC-SHA256 ile tanıtır; ses şifrelenmez, telefon da bilgisayarın kimliğini doğrulamaz. Anahtar ağa çıkmaz, telefona yalnız adb üzerinden verilir.
 - **Kırpmasız kazanç (`ses_isle.py`):** sabit kazanç yüksek seste konuşmayı kırpıyor, dikte kelimeleri yanlış yazıyordu. `Kazanc` 20 ms'lik çerçevelerde tepe zarfını izler, kazancı en çok 4x tutar, tepeyi tam ölçeğin %75'inin altında bırakır.
 - **Gecikme:** kuyruk geride kalınca yalnız sessiz parçalar atılır; konuşmanın kısık heceleri korunur.
 - **Panel:** `http://localhost:8790` (telefonda adb reverse ile): oturum düğmeleri, bilgisayar ölçümleri.
@@ -26,9 +28,10 @@ Telefon (PC Kumanda uygulaması)          Windows PC (ajan.py)
 3. Masaüstü uygulamasında sesli yazma kısayolunu **Ctrl+F13** yapın.
 4. Android uygulaması: hazır APK [Sürümler](https://github.com/sistekbilisim/pc-kumanda/releases/latest) sayfasında (`PC-Kumanda-2.2.apk`, Zebra TC15 tuş kodlarıyla; `adb install` ile kurun). Kendiniz derlemek için `android/derle.ps1` (Android SDK build-tools 34, JDK 17). İmza anahtarınızı kendiniz oluşturun (`keytool -genkeypair ... -keystore android/anahtar2.jks`) ve şifreyi `android/anahtar2.sifre` dosyasına yazın; ikisi de `.gitignore` içinde.
    `derle.ps1` imzalı APK'yı depo köküne `PC-Kumanda.apk` olarak yazar (`.gitignore` içinde); `adb install` ile kurun.
-5. Telefon adresi: `set PCK_TELEFON=192.168.1.50:5555` (virgülle birden çok adres). Çalıştırma: `py -3 ajan.py`; deneme: `py -3 ajan.py --test` (başka portlar, tuşa ve mikrofona dokunmaz).
-   İsteğe bağlı: `PCK_KAPANIS` (kapanış tuşunun yazdığı komut, varsayılan `/kapat`), `PCK_OTURUM` (komut düğmelerinin yazdığı Claude oturumunun adı, varsayılan "Ajan yöneticisi"), `PCK_SUS_KOMUT` ("Sus" düğmesinde çalışacak Python betikleri, `;` ile ayrılır), `GEMINI_API_KEY` (odak diktesi).
-6. Portlar: **8790** panel (yalnız 127.0.0.1, telefona `adb reverse`), **8791** ses (ağdan, HMAC doğrulamalı), **8792** telefondaki tuş sunucusu (`nc -L` ile `/dev/input/event2`, toybox `nc` gerekir). Windows Güvenlik Duvarı'nda `python.exe` için 8791'e özel ağ izni verin.
+5. Telefonda geliştirici seçeneklerinden USB hata ayıklamayı açın, telefonu kabloyla bağlayıp bilgisayara izin verin. Kablosuz kullanım için `adb tcpip 5555`. Telefon yeniden başlayınca uygulamanın kablosuz hata ayıklamayı kendisinin açması isteğe bağlıdır: `adb shell pm grant com.tc15.kumanda android.permission.WRITE_SECURE_SETTINGS`.
+6. Telefon adresi: `set PCK_TELEFON=192.168.1.50:5555` (virgülle birden çok adres). Çalıştırma: `py -3 ajan.py`; deneme: `py -3 ajan.py --test` (başka portlar, tuşa ve mikrofona dokunmaz).
+   İsteğe bağlı: `PCK_KAPANIS` (kapanış tuşunun yazdığı komut, varsayılan `/kapat`), `PCK_OTURUM` (komut düğmelerinin yazdığı Claude oturumunun adı, varsayılan "PC Kumanda"), `PCK_SUS_KOMUT` ("Sus" düğmesinde çalışacak Python betikleri, `;` ile ayrılır), `GEMINI_API_KEY` (odak diktesi).
+7. Portlar: **8790** panel (yalnız 127.0.0.1, telefona `adb reverse`), **8791** ses (ağdan, HMAC doğrulamalı), **8792** telefondaki tuş sunucusu (`nc -L` ile `/dev/input/event2`, toybox `nc` gerekir; kimlik doğrulaması yoktur). Windows Güvenlik Duvarı'nda `python.exe` için 8791'e özel ağ izni verin.
 
 Tuş kodları Zebra TC15 için yazıldı (`BTN_TL2` bas-konuş, ses tuşları oturum geçişi); başka telefonda `getevent -l` ile kendi tuşlarınıza uyarlayın.
 
@@ -36,8 +39,13 @@ Panel isteğe bağlı olarak Claude, Codex ve Antigravity (Gemini) kullanım lim
 
 ## Güvenlik notu
 
+Yalnız kendi cihazlarınızda ve güvendiğiniz ağda kullanın.
+
+- **Ses şifrelenmez.** Aynı ağdaki biri trafiği dinleyebilir. Telefon, kayıtlı adreste yanıt veren bilgisayara ses yollar ve onun kimliğini doğrulamaz: başka bir Wi-Fi'ye geçmeden önce uygulamayı durdurun.
+- **Tuş sunucusu (8792) korumasızdır.** Ağdaki biri telefonun o giriş aygıtındaki tuş olaylarını okuyabilir.
+- **Telefondaki uygulamalar paneli kullanabilir.** `adb reverse` yüzünden telefondaki her uygulama 8790'a ulaşır; ses anahtarını alabilir, Claude'a metin yazdırabilir, bilgisayarı kapatabilir. Telefona yalnız güvendiğiniz uygulamaları kurun.
 - Telefonda kablosuz hata ayıklama (adb, 5555) kalıcı açılır; yalnız güvendiğiniz ağda kullanın.
-- Panelde bilgisayarı kapatma düğmesi vardır; panel yalnız 127.0.0.1'e bağlanır, yabancı `Origin` reddedilir.
+- Panelde bilgisayarı kapatma düğmesi vardır; panel yalnız 127.0.0.1'e bağlanır, tarayıcıdan gelen yabancı `Origin` reddedilir.
 - Ses anahtarı `%LOCALAPPDATA%\PC-Kumanda\anahtar.txt` içinde üretilir ve telefona yalnız adb üzerinden verilir; depoya koymayın.
 
 ## Lisans ve yasal not

@@ -102,7 +102,7 @@ def dikte_yaz(metin):
     unicode_yaz(metin); time.sleep(0.25); kombinasyon("enter")
 
 # ---------------- Claude komut düğmeleri (12-02) ----------------
-# Panelden yönetici oturumuna komut. Güvenlik: önde TEK oturum ve adı PCK_OTURUM (varsayılan "Ajan yöneticisi") olmalı, yazma kutusu boş olmalı
+# Panelden seçili oturuma komut. Güvenlik: önde TEK oturum ve adı PCK_OTURUM (varsayılan "PC Kumanda") olmalı, yazma kutusu boş olmalı
 # (claude-komut.ps1, UI Automation); değilse hiçbir şey yazılmaz, telefona iki kısa titreşim + panelde uyarı.
 # (metin, Enter): Enter=False olanlar argüman ister ya da ücretli/kalıcı: yalnız yazılır, kullanıcı tamamlar.
 KOMUT = {"compact": ("/compact", True), "konus": ("konuş", True), "durum": ("durum ne?", True), "evet": ("Evet", True),
@@ -110,14 +110,6 @@ KOMUT = {"compact": ("/compact", True), "konus": ("konuş", True), "durum": ("du
          "ultra": ("/code-review ultra", False),
          "e_low": ("/effort low", True), "e_medium": ("/effort medium", True), "e_high": ("/effort high", True),
          "e_xhigh": ("/effort xhigh", True), "e_max": ("/effort max", True),
-         # orkestra: mod = effort; zincir düğmeleri yalnız başlangıç metni yazar
-         "k_kalite": ("/effort high", True), "k_tasarruf": ("/effort medium", True),
-         "z_arastirma": ("Orkestra · Araştırma/rapor zinciri (Neon → DeepSeek → Opus → denetçi): ", False),
-         "z_site": ("Orkestra · Site zinciri (DeepSeek → Sonnet → Opus → Codex sol + claude-seo → denetçi): ", False),
-         "z_teklif": ("Orkestra · Teklif/mail zinciri (Claude veri → Sonnet → DeepSeek → denetçi → kullanıcı onayı): ", False),
-         "z_sosyal": ("Orkestra · Sosyal gönderi zinciri (Neon → Sonnet → Codex görsel → gemini-lite → denetçi): ", False),
-         "z_kod": ("Orkestra · Kod/otomasyon zinciri (Nemotron / Opus → gemini-flash → Codex sol/astra): ", False),
-         "z_video": ("Orkestra · Video zinciri (DeepSeek → Opus → Sonnet → hyperframes → gemini-lite → denetçi): ", False),
 }
 # 12-02: model, Claude'un kendi model menüsünden seçilir (adlar ekrandan doğrulandı; /model yazmak varsayılanı kalıcı değiştirirdi)
 MODEL = {"m_fable": "Fable 5.2", "m_opus": "Opus 5.5", "m_sonnet": "Sonnet 5.5", "m_haiku": "Haiku 5.5"}

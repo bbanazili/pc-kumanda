@@ -53,7 +53,7 @@ nav button.acik{color:var(--fg);background:var(--dugme)}
     <button data-ck="KEY_VOLUMEUP">◀ Önceki<small>oturum</small></button><button data-ck="KEY_VOLUMEDOWN">Sonraki ▶<small>oturum</small></button>
    </div>
   </div>
-  <div class="kart"><h2>Hızlı komut <span>· yönetici oturumuna</span></h2>
+  <div class="kart"><h2>Hızlı komut <span>· komut oturumuna</span></h2>
    <div class="izgara" style="--s:3">
     <button data-yk="evet">✅<small>Evet</small></button><button data-yk="durum">❓<small>Durum ne?</small></button><button data-yk="dur" class="tehlike">⏹<small>Durdur</small></button>
    </div>
@@ -80,23 +80,7 @@ nav button.acik{color:var(--fg);background:var(--dugme)}
   <div class="kart"><h2>Model <span>· Claude menüsünden seçer</span></h2>
    <div class="izgara"><button data-yk="m_fable" data-m="fable">Fable<small>5.2</small></button><button data-yk="m_opus" data-m="opus">Opus<small>5.5</small></button></div>
    <div class="izgara"><button data-yk="m_sonnet" data-m="sonnet">Sonnet<small>5.5</small></button><button data-yk="m_haiku" data-m="haiku">Haiku<small>5.5</small></button></div>
-   <p class="ipucu">Komutlar yalnız önde "Ajan yöneticisi" açık ve yazma kutusu boşken gider; değilse telefon iki kez titrer.</p>
-  </div>
- </section>
- <!-- ORKESTRA -->
- <section class="sayfa" id="s-ork">
-  <div class="kart"><h2>Orkestra modu <span id="modA"></span></h2>
-   <div class="izgara"><button data-yk="k_kalite" data-k="kalite">🏆<small>Kalite</small><i>effort high · en iyi modeller</i></button><button data-yk="k_tasarruf" data-k="tasarruf">💰<small>Tasarruf</small><i>effort medium · ucuz modeller önce</i></button></div>
-  </div>
-  <div class="kart"><h2>Hazır zincirler <span>· yazar, sen dikteyle tamamla</span></h2>
-   <div class="izgara zincir">
-    <button data-yk="z_arastirma">Araştırma / rapor<i>Neon → DeepSeek → Opus → denetçi</i></button>
-    <button data-yk="z_site">Site<i>DeepSeek → Sonnet → Opus → Codex + SEO → denetçi</i></button>
-    <button data-yk="z_teklif">Teklif / mail<i>veri → Sonnet → DeepSeek → denetçi → onay</i></button>
-    <button data-yk="z_sosyal">Sosyal gönderi<i>Neon → Sonnet → Codex görsel → denetçi</i></button>
-    <button data-yk="z_kod">Kod / otomasyon<i>Nemotron / Opus → flash → Codex</i></button>
-    <button data-yk="z_video">Video<i>DeepSeek → Opus → Sonnet → hyperframes → denetçi</i></button>
-   </div>
+   <p class="ipucu">Komutlar yalnız önde komut oturumu (PCK_OTURUM) açık ve yazma kutusu boşken gider; değilse telefon iki kez titrer.</p>
   </div>
  </section>
  <!-- BİLGİSAYAR -->
@@ -119,7 +103,6 @@ nav button.acik{color:var(--fg);background:var(--dugme)}
 <nav>
  <button data-s="konus" class="acik"><span class="ikon">🎤</span>Konuş</button>
  <button data-s="claude"><span class="ikon">✦</span>Claude</button>
- <button data-s="ork"><span class="ikon">🎼</span>Orkestra</button>
  <button data-s="pc"><span class="ikon">🖥</span>Bilgisayar</button>
  <button data-s="gecmis"><span class="ikon">🕘</span>Geçmiş</button>
 </nav>
@@ -147,8 +130,7 @@ function modelGoster(t){t=t.replace('Model: ','');$('#modelG').textContent=t||'m
  const e=['xhigh','max','high','medium','low'].find(x=>k.split(/\s+/).includes(x));$('#effG').textContent=e?'· şu an '+e:'';
  document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('secili',b.dataset.e==e));
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('secili',k.startsWith(b.dataset.m)));
- const mod=e?(['high','xhigh','max'].includes(e)?'kalite':'tasarruf'):'';$('#modG').textContent=mod?(mod=='kalite'?'🏆 Kalite':'💰 Tasarruf'):'mod –';
- $('#modA').textContent=mod?'· şu an '+(mod=='kalite'?'Kalite':'Tasarruf'):'';document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('secili',b.dataset.k==mod))}
+ const mod=e?(['high','xhigh','max'].includes(e)?'kalite':'tasarruf'):'';$('#modG').textContent=mod?(mod=='kalite'?'🏆 Kalite':'💰 Tasarruf'):'mod –';}
 // sekmeler (son seçilen hatırlanır)
 function sayfa(s){document.querySelectorAll('.sayfa').forEach(x=>x.classList.toggle('acik',x.id=='s-'+s));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('acik',b.dataset.s==s));try{localStorage.sayfa=s}catch(_){};window.scrollTo(0,0)}
@@ -161,7 +143,7 @@ bk.addEventListener('touchstart',e=>{e.preventDefault();bk.classList.add('basili
 bk.addEventListener('touchend',e=>{e.preventDefault();bk.classList.remove('basili');yolla({t:'tetik',durum:'UP'})},{passive:false});
 bk.addEventListener('touchcancel',e=>{bk.classList.remove('basili');yolla({t:'tetik',durum:'UP'})});
 document.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{yolla({t:'claude',k:b.dataset.ck});titre(15)});
-// yönetici komut düğmeleri (ajan önde "Ajan yöneticisi" + boş kutu denetler)
+// komut düğmeleri (ajan önde PCK_OTURUM oturumu + boş kutu denetler)
 document.querySelectorAll('[data-yk]').forEach(b=>b.onclick=()=>{titre(30);yolla({t:'ck',k:b.dataset.yk})});
 // telefon hoparlöründe son sesli okuma (APK 2.1+ Android.sonOkuma / okumaDur)
 $('#sonoku').onclick=()=>{titre(20);try{Android.sonOkuma()}catch(e){hud('Uygulama 2.1 gerekli',2500)}};

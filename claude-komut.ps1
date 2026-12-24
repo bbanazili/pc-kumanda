@@ -1,9 +1,9 @@
 ﻿# 12-02: Panel "Claude komut" düğmeleri için güvenlik denetimi (UI Automation, fare/klavye yok).
-#  kontrol [-Bos] : önde PCK_OTURUM adlı oturum (varsayılan "Ajan yöneticisi") var mı (-Bos: yazma kutusu boş mu) -> "OK" + kutuya odak, ya da "HATA: neden"
+#  kontrol [-Bos] : önde PCK_OTURUM adlı oturum (varsayılan "PC Kumanda") var mı (-Bos: yazma kutusu boş mu) -> "OK" + kutuya odak, ya da "HATA: neden"
 #  deger          : yazma kutusunun metni (kuru test doğrulaması)
 #  model          : "Model: Opus 5.5 Medium" düğmesinin adı (panelde model/effort göstergesi)
 #  modelsec -Hedef "Fable 5.2" [-Kuru] : kontrol -Bos + model menüsünden o radyo düğmesini seçer (Kuru: bulur, seçmeden kapatır)
-param([string]$Eylem = "kontrol", [switch]$Bos, [string]$Oturum = $(if ($env:PCK_OTURUM) { $env:PCK_OTURUM } else { "Ajan yöneticisi" }), [string]$Hedef = "", [switch]$Kuru)
+param([string]$Eylem = "kontrol", [switch]$Bos, [string]$Oturum = $(if ($env:PCK_OTURUM) { $env:PCK_OTURUM } else { "PC Kumanda" }), [string]$Hedef = "", [switch]$Kuru)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [System.Windows.Automation.AutomationElement]; $P = $A::NameProperty; $CT = $A::ControlTypeProperty
 $CTY = [System.Windows.Automation.ControlType]
