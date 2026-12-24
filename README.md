@@ -1,5 +1,7 @@
 # PC Kumanda: telefondan bas-konuş dikte
 
+Geliştiren: [SİSTEK Bilişim ve Güvenlik](https://ereglisistek.com.tr)
+
 Android telefonun fiziksel bir tuşunu **bas-konuş** düğmesine çevirir. Tuşa basınca masaüstü uygulamasının kendi sesli yazma kısayolu açılır, telefonun mikrofonu bilgisayardaki sanal mikrofondan dinlenir. Tuş bırakılınca yazı kutuya düşer ve gönderilir. Bilgisayara yalnız telefondan erişilen durumlar için yazıldı (Windows + Claude Desktop ile denendi).
 
 > **Mikrofon sürekli açıktır.** Uygulama çalıştığı sürece (telefon yeniden başlayınca da kendiliğinden) ses, tuşa basılmasa bile bilgisayara akar; tuş yalnız yazıya dökmeyi başlatır. Bilgisayardaki her uygulama bu sesi sanal mikrofondan alabilir. İstemiyorsanız uygulamayı durdurun ya da kaldırın. Çevrenizdekileri bilgilendirmek size aittir.
